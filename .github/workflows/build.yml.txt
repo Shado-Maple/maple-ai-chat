@@ -1,0 +1,19 @@
+name: Build APK
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Secret scan
+        run: |
+          ! grep -rEn 'sk-[A-Za-z0-9_-]{24,}|gsk_[A-Za-z0-9]{24,}|AIza[0-9A-Za-z_-]{24,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' android-app/src gateway README.md
+      - name: Build
+        run: cd android-app && ./build-apk.sh "$GITHUB_WORKSPACE/MapleAIChat.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: MapleAIChat-apk, path: MapleAIChat.apk }
